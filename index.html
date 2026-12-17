@@ -50,6 +50,20 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 .kline-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #eef1f5;border-radius:8px;background:#fff}
 .ktip{position:fixed;display:none;background:rgba(16,32,56,.96);color:#fff;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.7;pointer-events:none;z-index:99;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
 .ktip b{color:#ffd479}
+details.mcal>summary{cursor:pointer;font-size:13px;font-weight:700;padding-left:8px;border-left:3px solid #b08d57;list-style:none;display:flex;align-items:center;gap:6px}
+details.mcal>summary::-webkit-details-marker{display:none}
+details.mcal>summary:after{content:'▾';font-size:11px;color:#8a97a8;margin-left:auto}
+details.mcal:not([open])>summary:after{content:'▸'}
+.myear{font-size:12px;font-weight:700;color:#5b6b7d;margin:10px 0 6px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+.mcell{border-radius:8px;padding:6px 4px;text-align:center;color:#fff;font-variant-numeric:tabular-nums;line-height:1.45}
+.mcell .mm{font-size:11px;font-weight:700;opacity:.95}
+.mcell .mr{font-size:12.5px;font-weight:800}
+.mcell .ms{font-size:9.5px;opacity:.92}
+.mcell.up{background:#c0392b}
+.mcell.dn{background:#2f6fd0}
+.mcell.fl{background:#8a97a8}
+.mcell.off{background:#eef1f5;color:#aab4c0}
 </style>
 </head>
 <body class="locked">
@@ -310,6 +324,49 @@ function klineParts(daily, trades, zoom, ma15, ma60){
   p+='</svg>';
   return {axis:a, main:p};
 }
+function monthCalendarHTML(subDaily, trades, r, idxMap){
+  const nSub=subDaily.length;
+  if(!nSub) return '';
+  const eqD=new Array(nSub).fill(1);
+  const upd={}; let ci=0;
+  trades.forEach(x=>{
+    if(x.st==='持仓中') return;
+    const di=idxMap[x.st.slice(0,8)];
+    if(di!==undefined && ci<r.curve.length) upd[di]=1+r.curve[ci]/100;
+    ci++;
+  });
+  let cur=1;
+  for(let i=0;i<nSub;i++){ if(upd[i]!==undefined) cur=upd[i]; eqD[i]=cur; }
+  const stat={};
+  for(let i=0;i<nSub;i++){
+    const ym=subDaily[i][0].slice(0,6);
+    if(!stat[ym]) stat[ym]={first:eqD[i], last:eqD[i], peak:eqD[i], mdd:0, n:0, wins:0};
+    const s=stat[ym];
+    s.last=eqD[i]; s.peak=Math.max(s.peak,eqD[i]); s.mdd=Math.min(s.mdd, eqD[i]/s.peak-1);
+  }
+  trades.forEach(x=>{
+    if(x.st==='持仓中') return;
+    const ym=x.st.slice(0,6);
+    if(stat[ym]){ stat[ym].n++; if(x.ret>0) stat[ym].wins++; }
+  });
+  const y0=+subDaily[0][0].slice(0,4), y1=+subDaily[nSub-1][0].slice(0,4);
+  let h='';
+  for(let y=y0;y<=y1;y++){
+    h+='<div class="myear">'+y+'年</div><div class="mgrid">';
+    for(let m=1;m<=12;m++){
+      const ym=y+String(m).padStart(2,'0');
+      const s=stat[ym];
+      if(!s){ h+='<div class="mcell off"><div class="mm">'+m+'月</div><div class="mr">--</div></div>'; continue; }
+      const rtn=(s.last/s.first-1)*100;
+      const cls = rtn>0.005 ? 'up' : (rtn<-0.005 ? 'dn' : 'fl');
+      const win = s.n>0 ? (s.wins/s.n*100).toFixed(0)+'%' : '--';
+      h+='<div class="mcell '+cls+'"><div class="mm">'+m+'月</div><div class="mr">'+(rtn>=0?'+':'')+rtn.toFixed(2)+'%</div><div class="ms">胜 '+win+'</div><div class="ms">撤 '+(s.mdd*100).toFixed(1)+'%</div></div>';
+    }
+    h+='</div>';
+  }
+  return h;
+}
+
 function fmtFull(s){ return s.length>=14 ? s.slice(4,6)+'-'+s.slice(6,8)+' '+s.slice(8,10)+':'+s.slice(10,12) : s; }
 function ktipMove(e){
   if(!KSTATE) return;
@@ -410,6 +467,7 @@ function render(code, opt){
   KSTATE={daily:subDaily, ma15:subMa15, ma60:subMa60, trades:t, zoom:4, bmap:bmap, smap:smap};
   document.getElementById('out').innerHTML =
     cards
+    + '<div class="panel"><details class="mcal" open><summary>策略收益日历</summary>'+monthCalendarHTML(subDaily, t, r, idxMap)+'</details></div>'
     + '<div class="panel"><h2>权益曲线 vs 自然涨幅（%）</h2>'+svgCurve(eqSer, natSer, datesArr)+'<p class="legend"><span style="color:#2a4f7a">━ 策略权益（每笔平仓后）</span> · <span style="color:#e08e0b">┅ 自然涨幅（买入持有）</span></p></div>'
     + '<div class="panel"><h2>日K线买卖点标记</h2>'
       + '<div class="kbar"><button onclick="kzoom(1.5)">放大 ＋</button><button onclick="kzoom(0.67)">缩小 −</button><span id="kzin"></span></div>'

@@ -194,7 +194,7 @@ function backtest(bars, opt, DATA_cur){
     const B = (A-f1)*c/pos.p;
     const f2 = Math.max(MIN_COMM, B*COMM) + B*TRANSFER + B*STAMP;
     const ret = (B-f2)/A - 1;
-    trades.push({bt:pos.t, bp:pos.p, st:bars[n-1][0]+'(未平)', sp:c, ret:ret*100, hold:didx[bars[n-1][0].slice(0,8)]-didx[pos.d], reason:'未平仓'});
+    trades.push({bt:pos.t, bp:pos.p, st:'持仓中', sp:c, ret:ret*100, hold:didx[bars[n-1][0].slice(0,8)]-didx[pos.d], reason:'未平仓'});
   }
   return {trades:trades, curve:curve, eq:(eq-1)*100, mdd:mdd*100};
 }

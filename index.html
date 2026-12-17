@@ -344,6 +344,16 @@ function render(code, opt){
   const d = DATA[code];
   const r = backtest(d.bars, opt, d);
   const t = r.trades;
+  // 区间切片（日K 图 + 自然涨幅）
+  const dd=d.daily;
+  const fullClose=dd.map(x=>x[4]);
+  const fullMa15=maArr(fullClose,15), fullMa60=maArr(fullClose,60);
+  let si=0, ei=dd.length-1;
+  if(opt.from){ const f=dd.findIndex(x=>x[0]>=opt.from); if(f>=0) si=f; }
+  if(opt.to){ for(let i=dd.length-1;i>=0;i--){ if(dd[i][0]<=opt.to){ ei=i; break; } } }
+  if(ei<si) ei=si;
+  const subDaily=dd.slice(si,ei+1), subMa15=fullMa15.slice(si,ei+1), subMa60=fullMa60.slice(si,ei+1);
+  const nat = subDaily.length>1 ? (subDaily[subDaily.length-1][4]/subDaily[0][4]-1)*100 : 0;
   const wins = t.filter(x=>x.ret>0).length;
   const avg = t.length ? t.reduce((a,b)=>a+b.ret,0)/t.length : 0;
   const avgHold = t.length ? t.reduce((a,b)=>a+b.hold,0)/t.length : 0;
@@ -354,6 +364,7 @@ function render(code, opt){
     + card('单笔平均', (avg>=0?'+':'')+avg.toFixed(2)+'%', '')
     + card('最大回撤', r.mdd.toFixed(2)+'%', 'green')
     + card('平均持仓', avgHold.toFixed(1)+'日', '')
+    + card('区间自然涨幅', (nat>=0?'+':'')+nat.toFixed(2)+'%', nat>=0?'red':'green')
     + '</div>';
   // 原因分布
   const groups = {};
@@ -373,14 +384,6 @@ function render(code, opt){
     (bmap[bd]=bmap[bd]||[]).push(x);
     if(x.reason!=='未平仓'){ (smap[sd]=smap[sd]||[]).push(x); }
   });
-  const dd=d.daily;
-  const fullClose=dd.map(x=>x[4]);
-  const fullMa15=maArr(fullClose,15), fullMa60=maArr(fullClose,60);
-  let si=0, ei=dd.length-1;
-  if(opt.from){ const f=dd.findIndex(x=>x[0]>=opt.from); if(f>=0) si=f; }
-  if(opt.to){ for(let i=dd.length-1;i>=0;i--){ if(dd[i][0]<=opt.to){ ei=i; break; } } }
-  if(ei<si) ei=si;
-  const subDaily=dd.slice(si,ei+1), subMa15=fullMa15.slice(si,ei+1), subMa60=fullMa60.slice(si,ei+1);
   KSTATE={daily:subDaily, ma15:subMa15, ma60:subMa60, trades:t, zoom:4, bmap:bmap, smap:smap};
   document.getElementById('out').innerHTML =
     cards

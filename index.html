@@ -214,12 +214,14 @@ function backtest(bars, opt, DATA_cur){
   return {trades:trades, curve:curve, eq:(eq-1)*100, mdd:mdd*100};
 }
 
-function svgCurve(curve){
-  if(!curve.length) return '<div style="padding:30px;text-align:center;color:#8b98a8">无交易</div>';
-  const W=700,H=200,PL=46,PR=14,PT=14,PB=22;
-  let lo=Math.min(...curve,0), hi=Math.max(...curve,0);
+function svgCurve(eqSer, natSer, dates){
+  if(!eqSer || !eqSer.length) return '<div style="padding:30px;text-align:center;color:#8b98a8">无交易</div>';
+  const W=700,H=230,PL=46,PR=14,PT=14,PB=26;
+  const n=eqSer.length;
+  let lo=0, hi=0;
+  for(let i=0;i<n;i++){ lo=Math.min(lo,eqSer[i],natSer[i]); hi=Math.max(hi,eqSer[i],natSer[i]); }
   const pad=(hi-lo)*0.1||1;
-  const X=i=>PL+(W-PL-PR)*i/Math.max(curve.length-1,1);
+  const X=i=>PL+(W-PL-PR)*i/Math.max(n-1,1);
   const Y=v=>PT+(H-PT-PB)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
   let p='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" xmlns="http://www.w3.org/2000/svg" style="display:block">';
   for(let k=0;k<5;k++){
@@ -229,8 +231,14 @@ function svgCurve(curve){
   }
   const y0=Y(0);
   p+='<line x1="'+PL+'" y1="'+y0.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y0.toFixed(1)+'" stroke="#9aa8b8" stroke-dasharray="4 3"/>';
-  const pts=curve.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
-  p+='<polyline points="'+pts+'" fill="none" stroke="#2a4f7a" stroke-width="2"/>';
+  let peq=[], pnat=[];
+  for(let i=0;i<n;i++){ peq.push(X(i).toFixed(1)+','+Y(eqSer[i]).toFixed(1)); pnat.push(X(i).toFixed(1)+','+Y(natSer[i]).toFixed(1)); }
+  p+='<polyline points="'+pnat.join(' ')+'" fill="none" stroke="#e08e0b" stroke-width="1.4" stroke-dasharray="5 4"/>';
+  p+='<polyline points="'+peq.join(' ')+'" fill="none" stroke="#2a4f7a" stroke-width="2"/>';
+  if(dates && dates.length){
+    p+='<text x="'+PL+'" y="'+(H-8)+'" font-size="9.5" fill="#7b8899" text-anchor="start">'+dates[0]+'</text>';
+    p+='<text x="'+(W-PR)+'" y="'+(H-8)+'" font-size="9.5" fill="#7b8899" text-anchor="end">'+dates[dates.length-1]+'</text>';
+  }
   p+='</svg>';
   return p;
 }
@@ -384,10 +392,30 @@ function render(code, opt){
     (bmap[bd]=bmap[bd]||[]).push(x);
     if(x.reason!=='未平仓'){ (smap[sd]=smap[sd]||[]).push(x); }
   });
+  // 权益曲线序列（按日期）+ 自然涨幅序列
+  const nSub=subDaily.length;
+  const idxMap={}; subDaily.forEach((x,i)=>idxMap[x[0]]=i);
+  const eqSer=new Array(nSub).fill(null);
+  let ci=0;
+  t.forEach(x=>{
+    if(x.st==='持仓中') return;
+    const di=idxMap[x.st.slice(0,8)];
+    if(di!==undefined && ci<r.curve.length) eqSer[di]=r.curve[ci];
+    ci++;
+  });
+  let started=false, cur=0;
+  for(let i=0;i<nSub;i++){
+    if(eqSer[i]!==null){ cur=eqSer[i]; started=true; }
+    else if(started) eqSer[i]=cur;
+  }
+  for(let i=0;i<nSub;i++){ if(eqSer[i]===null) eqSer[i]=0; }
+  const baseC=subDaily.length?subDaily[0][4]:1;
+  const natSer=subDaily.map(x=>(x[4]/baseC-1)*100);
+  const datesArr=subDaily.map(x=>x[0]);
   KSTATE={daily:subDaily, ma15:subMa15, ma60:subMa60, trades:t, zoom:4, bmap:bmap, smap:smap};
   document.getElementById('out').innerHTML =
     cards
-    + '<div class="panel"><h2>权益曲线（每笔平仓后，%）</h2>'+svgCurve(r.curve)+'</div>'
+    + '<div class="panel"><h2>权益曲线 vs 自然涨幅（%）</h2>'+svgCurve(eqSer, natSer, datesArr)+'<p class="legend"><span style="color:#2a4f7a">━ 策略权益（每笔平仓后）</span> · <span style="color:#e08e0b">┅ 自然涨幅（买入持有）</span></p></div>'
     + '<div class="panel"><h2>日K线买卖点标记</h2>'
       + '<div class="kbar"><button onclick="kzoom(1.5)">放大 ＋</button><button onclick="kzoom(0.67)">缩小 −</button><span id="kzin"></span></div>'
       + '<div style="display:flex;border:1px solid #eef1f5;border-radius:8px;overflow:hidden;background:#fff"><div id="kaxis" style="flex:0 0 46px;border-right:1px solid #f0f3f6">'+klineParts(subDaily, t, 4, subMa15, subMa60).axis+'</div><div class="kline-wrap" id="kwrap" style="flex:1;min-width:0;border:none;border-radius:0">'+klineParts(subDaily, t, 4, subMa15, subMa60).main+'</div></div><div id="ktip" class="ktip"></div>'

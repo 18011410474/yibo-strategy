@@ -43,6 +43,11 @@ body.locked header,body.locked .wrap,body.locked footer{display:none}
 .gatebox input{width:100%;padding:10px 12px;font-size:15px;border:1px solid #cfd8e3;border-radius:8px;text-align:center;letter-spacing:.1em;font-family:inherit}
 .gatebox button{width:100%;margin-top:10px;background:#1d4066;color:#fff;border:none;border-radius:8px;padding:10px;font-size:15px;font-weight:700;cursor:pointer}
 #err{color:#c0272d;font-size:12px;margin:8px 0 0;min-height:16px}
+.kbar{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.kbar button{padding:5px 12px;font-size:12px;border:1px solid #cfd8e3;background:#fff;border-radius:6px;cursor:pointer;color:#1a2332}
+.kbar button:active{background:#eef1f5}
+.kbar span{font-size:11px;color:#7b8899}
+.kline-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #eef1f5;border-radius:8px;background:#fff}
 </style>
 </head>
 <body class="locked">
@@ -215,20 +220,30 @@ function svgCurve(curve){
   return p;
 }
 
-function svgKline(daily, trades){
+let KSTATE = null;
+function maArr(arr, n){
+  const out = new Array(arr.length).fill(null);
+  let s = 0;
+  for(let i=0;i<arr.length;i++){ s += arr[i]; if(i>=n) s -= arr[i-n]; if(i>=n-1) out[i] = s/n; }
+  return out;
+}
+function klineSVG(daily, trades, zoom){
   if(!daily || !daily.length) return '';
-  const W=700, H=300, PL=44, PR=12, PT=26, PB=22;
+  const PL=44, PR=12, PT=26, PB=22, H=340;
   const n=daily.length;
+  const W = PL + PR + n*zoom;
   let lo=Infinity, hi=-Infinity;
   daily.forEach(d=>{ if(d[3]<lo)lo=d[3]; if(d[2]>hi)hi=d[2]; });
   const pad=(hi-lo)*0.08||1;
-  const X=i=>PL+(W-PL-PR)*(i+0.5)/n;
+  const X=i=>PL+zoom*(i+0.5);
   const Y=v=>PT+(H-PT-PB)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
-  const cw=Math.max(1,(W-PL-PR)/n*0.68);
+  const cw=Math.max(1, zoom*0.68);
+  const close=daily.map(d=>d[4]);
+  const ma15=maArr(close,15), ma60=maArr(close,60);
   const idx={}; daily.forEach((d,i)=>idx[d[0]]=i);
   const buys={}, sells={};
-  trades.forEach(t=>{ const bd=t.bt.slice(0,8), sd=t.st.slice(0,8); buys[bd]=(buys[bd]||0)+1; sells[sd]=(sells[sd]||0)+1; });
-  let p='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" xmlns="http://www.w3.org/2000/svg" style="display:block">';
+  trades.forEach(t=>{ const bd=t.bt.slice(0,8), sd=t.st.slice(0,8); buys[bd]=1; sells[sd]=1; });
+  let p='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" xmlns="http://www.w3.org/2000/svg" style="display:block">';
   for(let k=0;k<5;k++){
     const v=lo-pad+(hi+pad-(lo-pad))*k/4, y=Y(v);
     p+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="#f0f3f6"/>';
@@ -241,26 +256,37 @@ function svgKline(daily, trades){
     const yo=Y(o), yc=Y(c), top=Math.min(yo,yc), hh=Math.max(Math.abs(yc-yo),1);
     p+='<rect x="'+(x-cw/2).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+cw.toFixed(1)+'" height="'+hh.toFixed(1)+'" fill="'+col+'"/>';
   });
+  function line(arr, color){
+    let seg='', pts=[];
+    for(let i=0;i<n;i++){ if(arr[i]==null) continue; pts.push(X(i).toFixed(1)+','+Y(arr[i]).toFixed(1)); }
+    if(pts.length) seg='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-linejoin="round"/>';
+    return seg;
+  }
+  p+=line(ma15,'#e08e0b');
+  p+=line(ma60,'#7c3aed');
   Object.keys(buys).forEach(dt=>{
     const i=idx[dt]; if(i===undefined) return;
-    const x=X(i), yb=Y(daily[i][3])+7;
-    p+='<polygon points="'+x.toFixed(1)+','+yb.toFixed(1)+' '+(x-4.5).toFixed(1)+','+(yb+8).toFixed(1)+' '+(x+4.5).toFixed(1)+','+(yb+8).toFixed(1)+'" fill="#e53935" stroke="#fff" stroke-width=".6"/>';
+    const x=X(i), yb=Y(daily[i][3])+7, s=Math.min(5, Math.max(3.2, zoom*0.45));
+    p+='<polygon points="'+x.toFixed(1)+','+yb.toFixed(1)+' '+(x-s).toFixed(1)+','+(yb+s*1.8).toFixed(1)+' '+(x+s).toFixed(1)+','+(yb+s*1.8).toFixed(1)+'" fill="#e53935" stroke="#fff" stroke-width=".6"/>';
   });
   Object.keys(sells).forEach(dt=>{
     const i=idx[dt]; if(i===undefined) return;
-    const x=X(i), ys=Y(daily[i][2])-7;
-    p+='<polygon points="'+x.toFixed(1)+','+ys.toFixed(1)+' '+(x-4.5).toFixed(1)+','+(ys-8).toFixed(1)+' '+(x+4.5).toFixed(1)+','+(ys-8).toFixed(1)+'" fill="#1a5fb4" stroke="#fff" stroke-width=".6"/>';
+    const x=X(i), ys=Y(daily[i][2])-7, s=Math.min(5, Math.max(3.2, zoom*0.45));
+    p+='<polygon points="'+x.toFixed(1)+','+ys.toFixed(1)+' '+(x-s).toFixed(1)+','+(ys-s*1.8).toFixed(1)+' '+(x+s).toFixed(1)+','+(ys-s*1.8).toFixed(1)+'" fill="#1a5fb4" stroke="#fff" stroke-width=".6"/>';
   });
-  // 日期轴
-  [0, Math.floor(n/2), n-1].forEach(i=>{
-    if(i<0||i>=n) return;
-    const d=daily[i][0];
-    p+='<text x="'+X(i).toFixed(1)+'" y="'+(H-6)+'" font-size="9" fill="#8a97a8" text-anchor="middle">'+d.slice(4,6)+'-'+d.slice(6,8)+'</text>';
-  });
+  const step=Math.max(1, Math.round(60/zoom));
+  for(let i=0;i<n;i+=step){
+    p+='<text x="'+X(i).toFixed(1)+'" y="'+(H-6)+'" font-size="9" fill="#8a97a8" text-anchor="middle">'+daily[i][0].slice(4,6)+'-'+daily[i][0].slice(6,8)+'</text>';
+  }
   p+='</svg>';
   return p;
 }
-
+function kzoom(f){
+  if(!KSTATE) return;
+  KSTATE.zoom=Math.min(24, Math.max(2, KSTATE.zoom*f));
+  document.getElementById('kwrap').innerHTML=klineSVG(KSTATE.daily, KSTATE.trades, KSTATE.zoom);
+  document.getElementById('kzin').textContent=KSTATE.zoom.toFixed(1)+'px/根';
+}
 function render(code, opt){
   const d = DATA[code];
   const r = backtest(d.bars, opt, d);
@@ -288,10 +314,14 @@ function render(code, opt){
   t.slice().reverse().forEach(x=>{
     rows += '<tr><td>'+fmt(x.bt)+'</td><td>'+x.bp.toFixed(2)+'</td><td>'+fmt(x.st)+'</td><td>'+x.sp.toFixed(2)+'</td><td class="'+(x.ret>0?'red':'green')+'">'+(x.ret>=0?'+':'')+x.ret.toFixed(2)+'%</td><td>'+x.hold+'</td><td>'+x.reason+'</td></tr>';
   });
+  KSTATE={daily:d.daily, trades:t, zoom:4};
   document.getElementById('out').innerHTML =
     cards
     + '<div class="panel"><h2>权益曲线（每笔平仓后，%）</h2>'+svgCurve(r.curve)+'</div>'
-    + '<div class="panel"><h2>日K线买卖点标记</h2>'+svgKline(d.daily, t)+'<p class="legend"><span style="color:#e53935">▲ 红色正三角 = 买入</span> · <span style="color:#1a5fb4">▼ 蓝色倒三角 = 卖出</span> · 红涨绿跌</p></div>'
+    + '<div class="panel"><h2>日K线买卖点标记</h2>'
+      + '<div class="kbar"><button onclick="kzoom(1.5)">放大 ＋</button><button onclick="kzoom(0.67)">缩小 −</button><span id="kzin"></span></div>'
+      + '<div class="kline-wrap" id="kwrap">'+klineSVG(d.daily, t, 4)+'</div>'
+      + '<p class="legend"><span style="color:#e53935">▲ 红色正三角 = 买入</span> · <span style="color:#1a5fb4">▼ 蓝色倒三角 = 卖出</span> · <span style="color:#e08e0b">MA15</span> · <span style="color:#7c3aed">MA60</span> · 红涨绿跌 · 左右滑动查看</p></div>'
     + '<div class="panel"><h2>卖出原因分布</h2><table><tr><th>原因</th><th>笔数</th><th>平均收益</th></tr>'+reasonRows+'</table></div>'
     + '<div class="panel"><h2>交易明细（'+t.length+' 笔）</h2><div class="tb"><table><tr><th>买入时间</th><th>买入价</th><th>卖出时间</th><th>卖出价</th><th>收益</th><th>持仓日</th><th>原因</th></tr>'+rows+'</table></div></div>';
 }

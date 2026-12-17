@@ -219,7 +219,7 @@ function svgCurve(eqSer, natSer, dates){
   const W=700,H=230,PL=46,PR=14,PT=14,PB=26;
   const n=eqSer.length;
   let lo=0, hi=0;
-  for(let i=0;i<n;i++){ lo=Math.min(lo,eqSer[i],natSer[i]); hi=Math.max(hi,eqSer[i],natSer[i]); }
+  for(let i=0;i<n;i++){ if(eqSer[i]!=null){ lo=Math.min(lo,eqSer[i]); hi=Math.max(hi,eqSer[i]); } lo=Math.min(lo,natSer[i]); hi=Math.max(hi,natSer[i]); }
   const pad=(hi-lo)*0.1||1;
   const X=i=>PL+(W-PL-PR)*i/Math.max(n-1,1);
   const Y=v=>PT+(H-PT-PB)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
@@ -232,7 +232,7 @@ function svgCurve(eqSer, natSer, dates){
   const y0=Y(0);
   p+='<line x1="'+PL+'" y1="'+y0.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y0.toFixed(1)+'" stroke="#9aa8b8" stroke-dasharray="4 3"/>';
   let peq=[], pnat=[];
-  for(let i=0;i<n;i++){ peq.push(X(i).toFixed(1)+','+Y(eqSer[i]).toFixed(1)); pnat.push(X(i).toFixed(1)+','+Y(natSer[i]).toFixed(1)); }
+  for(let i=0;i<n;i++){ if(eqSer[i]!=null) peq.push(X(i).toFixed(1)+','+Y(eqSer[i]).toFixed(1)); pnat.push(X(i).toFixed(1)+','+Y(natSer[i]).toFixed(1)); }
   p+='<polyline points="'+pnat.join(' ')+'" fill="none" stroke="#e08e0b" stroke-width="1.4" stroke-dasharray="5 4"/>';
   p+='<polyline points="'+peq.join(' ')+'" fill="none" stroke="#2a4f7a" stroke-width="2"/>';
   if(dates && dates.length){
@@ -403,12 +403,7 @@ function render(code, opt){
     if(di!==undefined && ci<r.curve.length) eqSer[di]=r.curve[ci];
     ci++;
   });
-  let started=false, cur=0;
-  for(let i=0;i<nSub;i++){
-    if(eqSer[i]!==null){ cur=eqSer[i]; started=true; }
-    else if(started) eqSer[i]=cur;
-  }
-  for(let i=0;i<nSub;i++){ if(eqSer[i]===null) eqSer[i]=0; }
+  if(nSub && eqSer[0]===null) eqSer[0]=0;
   const baseC=subDaily.length?subDaily[0][4]:1;
   const natSer=subDaily.map(x=>(x[4]/baseC-1)*100);
   const datesArr=subDaily.map(x=>x[0]);

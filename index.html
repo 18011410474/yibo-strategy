@@ -582,11 +582,8 @@ document.getElementById('run').addEventListener('click', ()=>{
 sel.addEventListener('change', ()=>document.getElementById('run').click());
 // 日期范围：取数据实际首尾
 (function(){
-  const first=Object.keys(DATA)[0];
-  const dd=DATA[first].daily;
-  if(!dd||!dd.length) return;
   const fmtD=s=>s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8);
-  const mn=fmtD(dd[0][0]), mx=fmtD(dd[dd.length-1][0]);
+  const mn=fmtD('20241202'), mx=fmtD('20261218');
   ['dfrom','dto'].forEach(id=>{ const el=document.getElementById(id); el.min=mn; el.max=mx; });
   document.getElementById('dfrom').value=mn;
   document.getElementById('dto').value=mx;

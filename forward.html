@@ -84,7 +84,7 @@ footer{padding:6px 0 22px;color:#8a97a8;font-size:11px;line-height:1.7}
 <footer>数据源：zzshare 15min（本地 minute_all.db）· 前向信号由云主机 cron 每 15 分钟扫描生成<br>前向验证结果不代表未来表现，不构成投资建议。</footer>
 </div>
 <div id="tip"></div>
-<script>window.FW={"meta": {"generated_at": "2026-12-20 18:52:57", "version": 1, "status": "frozen", "frozen_at": "2026-12-19 23:20:24", "start_date": "2026-12-21", "capital": 70228.45, "can_trade": false}, "params": {"period": "15min", "ma": [15, 60], "slope": 4.5, "stop": 8, "trail": 1.5, "trail_up": 8, "maxdays": 20, "buy_price": "信号 bar 的 close 限价", "exec_mode": "全自动（不逐笔确认）", "watchlist": "预筛(ma15<ma60 且 slope 0~4.5°) + 3连阳 + 持仓股；每日 1-2 只", "start_date": "2026-12-21", "track_theo": true, "universe": "247 只（minute_all.db）"}, "param_history": [{"ts": "2026-12-19 23:20:24", "action": "amend", "note": "开发阶段修正 start_date 2026-12-22 → 2026-12-21（无前向数据，不升版本）"}, {"ts": "2026-12-19 23:13:39", "action": "freeze", "note": "用户冻结"}, {"ts": "2026-12-19 20:30:25", "action": "init", "note": "草稿"}], "metrics": {"equity": 70228.45, "total_return": 0.0, "win_rate": null, "mdd": 0, "avg_trade": null, "sell_signals": 0, "today_signals": 0}, "signals": [], "positions": [], "orders": [], "trades": [], "nav": [{"date": "20261221", "actual": 70228.45, "theo": 70228.45, "bench": 70228.45, "cash": 70228.45, "mv": 0.0, "ret": null, "sig": 0, "trd": 0}], "calendar": [], "daily_log": [{"date": "20250314", "scan_count": 1, "signal_count": 1, "order_count": 0, "note": ""}, {"date": "20241210", "scan_count": 2, "signal_count": 0, "order_count": 0, "note": ""}], "charts": {"k15": {}, "daily": {}, "intraday": {}}};</script>
+<script>window.FW={"meta": {"generated_at": "2026-12-20 18:55:44", "version": 1, "status": "frozen", "frozen_at": "2026-12-19 23:20:24", "start_date": "2026-12-21", "capital": 70228.45, "can_trade": false}, "params": {"period": "15min", "ma": [15, 60], "slope": 4.5, "stop": 8, "trail": 1.5, "trail_up": 8, "maxdays": 20, "buy_price": "信号 bar 的 close 限价", "exec_mode": "全自动（不逐笔确认）", "watchlist": "预筛(ma15<ma60 且 slope 0~4.5°) + 3连阳 + 持仓股；每日 1-2 只", "start_date": "2026-12-21", "track_theo": true, "universe": "247 只（minute_all.db）"}, "param_history": [{"ts": "2026-12-19 23:20:24", "action": "amend", "note": "开发阶段修正 start_date 2026-12-22 → 2026-12-21（无前向数据，不升版本）"}, {"ts": "2026-12-19 23:13:39", "action": "freeze", "note": "用户冻结"}, {"ts": "2026-12-19 20:30:25", "action": "init", "note": "草稿"}], "metrics": {"equity": 70228.45, "total_return": 0.0, "win_rate": null, "mdd": 0, "avg_trade": null, "sell_signals": 0, "today_signals": 0}, "signals": [], "positions": [], "orders": [], "trades": [], "nav": [{"date": "20261221", "actual": 70228.45, "theo": 70228.45, "bench": 70228.45, "cash": 70228.45, "mv": 0.0, "ret": null, "sig": 0, "trd": 0}], "calendar": [], "daily_log": [{"date": "20250314", "scan_count": 1, "signal_count": 1, "order_count": 0, "note": ""}, {"date": "20241210", "scan_count": 2, "signal_count": 0, "order_count": 0, "note": ""}], "charts": {"k15": {}, "daily": {}, "intraday": {}}};</script>
 <script>
 const F=window.FW||{};const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>n==null?'—':Number(n).toFixed(d);
@@ -250,7 +250,7 @@ function drawK15(code){
   const raw=d.bars||[];const W=600,H=230,padL=8,padR=8,padT=10,padB=20;
   if(!raw.length){$('k15-box').innerHTML='<div class="muted">无数据</div>';return;}
   const closes=raw.map(b=>b[4]);
-  const MAS=[15,60,89];
+  const MAS=(CMODE==='daily')?[15,60,89]:[15,60];
   const ma=(n)=>closes.map((_,i)=>i<n-1?null:closes.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n);
   const masAll=MAS.map(ma);
   // 日线：均线用预热数据算好，但只显示策略起点以来的 bar
@@ -278,7 +278,7 @@ function drawK15(code){
   for(let i=0;i<N;i+=step){const lab=CMODE==='daily'?(bars[i][0].slice(4,6)+'-'+bars[i][0].slice(6,8)):(bars[i][0].slice(4,6)+'-'+bars[i][0].slice(6,8)+' '+bars[i][0].slice(8,10)+':'+bars[i][0].slice(10,12));
     g+=`<text x="${X(i)}" y="${H-6}" font-size="9" fill="#8a97a8" text-anchor="middle">${lab}</text>`;}
   $('k15-box').innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div><div class="legend">`
-    +(CMODE==='daily'?`日线（自策略起点 ${(d.start||'').slice(0,4)+'-'+(d.start||'').slice(4,6)+'-'+(d.start||'').slice(6,8)} 起）｜ MA15 橙 ｜ MA60 蓝 ｜ MA89 紫`:`15min ｜ MA15 橙 ｜ MA60 蓝 ｜ MA89 紫 ｜ 最近 400 根`)
+    +(CMODE==='daily'?`日线（自策略起点 ${(d.start||'').slice(0,4)+'-'+(d.start||'').slice(4,6)+'-'+(d.start||'').slice(6,8)} 起）｜ MA15 橙 ｜ MA60 蓝 ｜ MA89 紫`:`15min ｜ MA15 橙 ｜ MA60 蓝 ｜ 最近 400 根`)
     +` ｜ ▲买入 ▼卖出</div>`;
 }
 function renderIntraday(){

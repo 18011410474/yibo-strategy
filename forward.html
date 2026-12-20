@@ -36,8 +36,12 @@ td{padding:4px;border-bottom:1px solid #f0f3f6;text-align:center;font-variant-nu
 .btn{display:block;width:100%;margin-top:10px;background:#1d4066;color:#fff;border:none;border-radius:8px;padding:10px;font-size:14px;font-weight:700}
 .btn:disabled{background:#8a97a8}
 .muted{color:#7b8899;font-size:11px}
-#tip{position:fixed;display:none;z-index:99;background:rgba(16,32,56,.96);color:#fff;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.7;pointer-events:none;max-width:240px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
-#tip b{color:#ffd479}
+#tip{position:fixed;display:none;z-index:99;background:rgba(14,26,44,.97);color:#e8eef7;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.9;pointer-events:none;min-width:210px;box-shadow:0 6px 20px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
+#tip .td{font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;letter-spacing:.02em}
+#tip .tr{display:flex;justify-content:space-between;gap:16px}
+#tip .tl{color:#93a3b6}
+#tip .tv{font-weight:700;font-variant-numeric:tabular-nums}
+.t-gold{color:#ffc94d}.t-red{color:#ff6b6b}.t-green{color:#5fd39b}.t-white{color:#fff}.t-blue{color:#6aa9ff}
 .chart{position:relative;touch-action:pan-y;border:1px solid #eef1f5;border-radius:8px;background:#fff}
 svg{display:block;width:100%;height:auto}
 .tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
@@ -80,7 +84,7 @@ footer{padding:6px 0 22px;color:#8a97a8;font-size:11px;line-height:1.7}
 <footer>数据源：zzshare 15min（本地 minute_all.db）· 前向信号由云主机 cron 每 15 分钟扫描生成<br>前向验证结果不代表未来表现，不构成投资建议。</footer>
 </div>
 <div id="tip"></div>
-<script>window.FW={"meta": {"generated_at": "2026-12-20 11:43:29", "version": 1, "status": "frozen", "frozen_at": "2026-12-19 23:20:24", "start_date": "2026-12-21", "capital": 70228.45, "can_trade": false}, "params": {"period": "15min", "ma": [15, 60], "slope": 4.5, "stop": 8, "trail": 1.5, "trail_up": 8, "maxdays": 20, "buy_price": "信号 bar 的 close 限价", "exec_mode": "全自动（不逐笔确认）", "watchlist": "预筛(ma15<ma60 且 slope 0~4.5°) + 3连阳 + 持仓股；每日 1-2 只", "start_date": "2026-12-21", "track_theo": true, "universe": "247 只（minute_all.db）"}, "param_history": [{"ts": "2026-12-19 23:20:24", "action": "amend", "note": "开发阶段修正 start_date 2026-12-22 → 2026-12-21（无前向数据，不升版本）"}, {"ts": "2026-12-19 23:13:39", "action": "freeze", "note": "用户冻结"}, {"ts": "2026-12-19 20:30:25", "action": "init", "note": "草稿"}], "metrics": {"equity": 70228.45, "total_return": 0.0, "win_rate": null, "mdd": 0, "avg_trade": null, "sell_signals": 0, "today_signals": 0}, "signals": [], "positions": [], "orders": [], "trades": [], "nav": [{"date": "20261221", "actual": 70228.45, "theo": 70228.45, "bench": 70228.45, "cash": 70228.45, "mv": 0.0, "ret": null, "sig": 0, "trd": 0}], "calendar": [], "daily_log": [{"date": "20250314", "scan_count": 1, "signal_count": 1, "order_count": 0, "note": ""}, {"date": "20241210", "scan_count": 2, "signal_count": 0, "order_count": 0, "note": ""}], "charts": {"k15": {}, "daily": {}, "intraday": {}}};</script>
+<script>window.FW={"meta": {"generated_at": "2026-12-20 13:34:34", "version": 1, "status": "frozen", "frozen_at": "2026-12-19 23:20:24", "start_date": "2026-12-21", "capital": 70228.45, "can_trade": false}, "params": {"period": "15min", "ma": [15, 60], "slope": 4.5, "stop": 8, "trail": 1.5, "trail_up": 8, "maxdays": 20, "buy_price": "信号 bar 的 close 限价", "exec_mode": "全自动（不逐笔确认）", "watchlist": "预筛(ma15<ma60 且 slope 0~4.5°) + 3连阳 + 持仓股；每日 1-2 只", "start_date": "2026-12-21", "track_theo": true, "universe": "247 只（minute_all.db）"}, "param_history": [{"ts": "2026-12-19 23:20:24", "action": "amend", "note": "开发阶段修正 start_date 2026-12-22 → 2026-12-21（无前向数据，不升版本）"}, {"ts": "2026-12-19 23:13:39", "action": "freeze", "note": "用户冻结"}, {"ts": "2026-12-19 20:30:25", "action": "init", "note": "草稿"}], "metrics": {"equity": 70228.45, "total_return": 0.0, "win_rate": null, "mdd": 0, "avg_trade": null, "sell_signals": 0, "today_signals": 0}, "signals": [], "positions": [], "orders": [], "trades": [], "nav": [{"date": "20261221", "actual": 70228.45, "theo": 70228.45, "bench": 70228.45, "cash": 70228.45, "mv": 0.0, "ret": null, "sig": 0, "trd": 0}], "calendar": [], "daily_log": [{"date": "20250314", "scan_count": 1, "signal_count": 1, "order_count": 0, "note": ""}, {"date": "20241210", "scan_count": 2, "signal_count": 0, "order_count": 0, "note": ""}], "charts": {"k15": {}, "daily": {}, "intraday": {}}};</script>
 <script>
 const F=window.FW||{};const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>n==null?'—':Number(n).toFixed(d);
@@ -194,9 +198,21 @@ function navShow(clientX){
     if(d[k]==null)return;g+=`<circle cx="${x}" cy="${Y(d[k])}" r="4" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;});
   svg.querySelector('#nav-dots').innerHTML=g;
   const tip=$('tip');tip.style.display='block';
-  tip.innerHTML=`<b>${d.date}</b><br>实际净值 ${money(d.actual)}<br>理论净值 ${money(d.theo)}<br>基准净值 ${money(d.bench)}<br>当日收益 <span style="color:${(d.ret||0)>0?'#ff8a8a':((d.ret||0)<0?'#7fd6a8':'#fff')}">${pct(d.ret)}</span><br>信号 ${d.sig||0} ｜ 成交 ${d.trd||0}`;
+  const base=(F.meta||{}).capital||0;
+  const totRet=(d.actual!=null&&base)?((d.actual/base-1)*100):null;
+  const excess=(d.actual!=null&&d.bench!=null)?(d.actual-d.bench):null;
+  const pc=(v)=>v>0?'t-red':(v<0?'t-green':'t-white');
+  const row=(k,v,c)=>`<div class="tr"><span class="tl">${k}</span><span class="tv ${c||''}">${v}</span></div>`;
+  const ds=(d.date||'').length===8?(d.date.slice(0,4)+'-'+d.date.slice(4,6)+'-'+d.date.slice(6,8)):d.date;
+  tip.innerHTML=`<div class="td">${ds}</div>`
+    +row('总账户净资产：',money(d.actual)+' 元','t-gold')
+    +row('收益百分比：',pct(totRet),pc(totRet))
+    +row('当日盈亏百分比：',pct(d.ret),pc(d.ret))
+    +row('可用现金：',money(d.cash)+' 元','t-white')
+    +row('股票持仓市值：',money(d.mv)+' 元','t-blue')
+    +row('累计超额回报：',(excess==null?'—':(excess>0?'+':'')+money(excess)+' 元'),pc(excess));
   const rr=$('nav-wrap').getBoundingClientRect();
-  const left=Math.max(4,Math.min(clientX-rr.left+12,rr.width-170));
+  const left=Math.max(4,Math.min(clientX-rr.left+14,rr.width-230));
   tip.style.left=left+'px';tip.style.top=Math.max(4,rr.top-4)+'px';
   return d;
 }

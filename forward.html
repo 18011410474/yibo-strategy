@@ -80,7 +80,7 @@ footer{padding:6px 0 22px;color:#8a97a8;font-size:11px;line-height:1.7}
 <footer>数据源：zzshare 15min（本地 minute_all.db）· 前向信号由云主机 cron 每 15 分钟扫描生成<br>前向验证结果不代表未来表现，不构成投资建议。</footer>
 </div>
 <div id="tip"></div>
-<script>window.FW={"meta": {"generated_at": "2026-12-20 11:37:17", "version": 1, "status": "frozen", "frozen_at": "2026-12-19 23:20:24", "start_date": "2026-12-21", "capital": 70228.45, "can_trade": false}, "params": {"period": "15min", "ma": [15, 60], "slope": 4.5, "stop": 8, "trail": 1.5, "trail_up": 8, "maxdays": 20, "buy_price": "信号 bar 的 close 限价", "exec_mode": "全自动（不逐笔确认）", "watchlist": "预筛(ma15<ma60 且 slope 0~4.5°) + 3连阳 + 持仓股；每日 1-2 只", "start_date": "2026-12-21", "track_theo": true, "universe": "247 只（minute_all.db）"}, "param_history": [{"ts": "2026-12-19 23:20:24", "action": "amend", "note": "开发阶段修正 start_date 2026-12-22 → 2026-12-21（无前向数据，不升版本）"}, {"ts": "2026-12-19 23:13:39", "action": "freeze", "note": "用户冻结"}, {"ts": "2026-12-19 20:30:25", "action": "init", "note": "草稿"}], "metrics": {"equity": 70228.45, "total_return": 0.0, "win_rate": null, "mdd": 0, "avg_trade": null, "sell_signals": 0, "today_signals": 0}, "signals": [], "positions": [], "orders": [], "trades": [], "nav": [{"date": "20261221", "actual": 70228.45, "theo": 70228.45, "bench": 70228.45, "cash": 70228.45, "mv": 0.0, "ret": null, "sig": 0, "trd": 0}], "calendar": [], "daily_log": [{"date": "20250314", "scan_count": 1, "signal_count": 1, "order_count": 0, "note": ""}, {"date": "20241210", "scan_count": 2, "signal_count": 0, "order_count": 0, "note": ""}], "charts": {"k15": {}, "intraday": {}}};</script>
+<script>window.FW={"meta": {"generated_at": "2026-12-20 11:43:29", "version": 1, "status": "frozen", "frozen_at": "2026-12-19 23:20:24", "start_date": "2026-12-21", "capital": 70228.45, "can_trade": false}, "params": {"period": "15min", "ma": [15, 60], "slope": 4.5, "stop": 8, "trail": 1.5, "trail_up": 8, "maxdays": 20, "buy_price": "信号 bar 的 close 限价", "exec_mode": "全自动（不逐笔确认）", "watchlist": "预筛(ma15<ma60 且 slope 0~4.5°) + 3连阳 + 持仓股；每日 1-2 只", "start_date": "2026-12-21", "track_theo": true, "universe": "247 只（minute_all.db）"}, "param_history": [{"ts": "2026-12-19 23:20:24", "action": "amend", "note": "开发阶段修正 start_date 2026-12-22 → 2026-12-21（无前向数据，不升版本）"}, {"ts": "2026-12-19 23:13:39", "action": "freeze", "note": "用户冻结"}, {"ts": "2026-12-19 20:30:25", "action": "init", "note": "草稿"}], "metrics": {"equity": 70228.45, "total_return": 0.0, "win_rate": null, "mdd": 0, "avg_trade": null, "sell_signals": 0, "today_signals": 0}, "signals": [], "positions": [], "orders": [], "trades": [], "nav": [{"date": "20261221", "actual": 70228.45, "theo": 70228.45, "bench": 70228.45, "cash": 70228.45, "mv": 0.0, "ret": null, "sig": 0, "trd": 0}], "calendar": [], "daily_log": [{"date": "20250314", "scan_count": 1, "signal_count": 1, "order_count": 0, "note": ""}, {"date": "20241210", "scan_count": 2, "signal_count": 0, "order_count": 0, "note": ""}], "charts": {"k15": {}, "daily": {}, "intraday": {}}};</script>
 <script>
 const F=window.FW||{};const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>n==null?'—':Number(n).toFixed(d);
@@ -212,32 +212,58 @@ function bindNav(){
   svg.addEventListener('click',e=>{const d=navShow(e.clientX);if(!d)return;
     $('nav-detail').innerHTML=`<div class="legend">${d.date}：实际 ${money(d.actual)} ｜ 理论 ${money(d.theo)} ｜ 基准 ${money(d.bench)} ｜ 当日 ${pct(d.ret)} ｜ 现金 ${money(d.cash)} ｜ 市值 ${money(d.mv)}</div>`;});
 }
+let CMODE='daily',CCODE=null;
+function chartSet(){const K=F.charts||{};return CMODE==='daily'?(K.daily||{}):(K.k15||{});}
 function renderK15(){
-  const k=(F.charts||{}).k15||{};const codes=Object.keys(k);
-  if(!codes.length){$('sec-k15').innerHTML='<h2>⑦ 信号图（15min）</h2><div class="muted">暂无数据</div>';return;}
-  let html='<h2>⑦ 信号图（15min）</h2><div class="tabs">'+codes.map((c,i)=>`<button class="${i?'':'on'}" onclick="drawK15('${c}',this)">${c}</button>`).join('')+'</div><div id="k15-box"></div>';
-  $('sec-k15').innerHTML=html;drawK15(codes[0]);
+  const K=F.charts||{};
+  const all=[...new Set([...Object.keys(K.daily||{}),...Object.keys(K.k15||{})])];
+  if(!all.length){$('sec-k15').innerHTML='<h2>⑦ 信号图</h2><div class="muted">暂无数据</div>';return;}
+  let codes=Object.keys(chartSet());
+  if(!codes.length){CMODE=(CMODE==='daily'?'k15':'daily');codes=Object.keys(chartSet());}
+  if(!CCODE||codes.indexOf(CCODE)<0)CCODE=codes[0];
+  $('sec-k15').innerHTML='<h2>⑦ 信号图</h2>'
+    +'<div class="tabs">'+['daily','k15'].map(m=>`<button class="${m===CMODE?'on':''}" onclick="setMode('${m}')">${m==='daily'?'日线':'15min'}</button>`).join('')+'</div>'
+    +'<div class="tabs">'+codes.map(c=>`<button class="${c===CCODE?'on':''}" onclick="pickCode('${c}')">${c}</button>`).join('')+'</div>'
+    +'<div id="k15-box"></div>';
+  drawK15(CCODE);
 }
-function drawK15(code,btn){
-  if(btn){document.querySelectorAll('#sec-k15 .tabs button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
-  const d=((F.charts||{}).k15||{})[code];if(!d)return;
-  const bars=d.bars||[];const W=600,H=220,padL=8,padR=8,padT=10,padB=18;
-  if(!bars.length){$('k15-box').innerHTML='<div class="muted">无数据</div>';return;}
-  const closes=bars.map(b=>b[4]);
+function setMode(m){CMODE=m;CCODE=null;renderK15();}
+function pickCode(c){CCODE=c;renderK15();}
+function drawK15(code){
+  const d=chartSet()[code];if(!d){$('k15-box').innerHTML='<div class="muted">无数据</div>';return;}
+  const raw=d.bars||[];const W=600,H=230,padL=8,padR=8,padT=10,padB=20;
+  if(!raw.length){$('k15-box').innerHTML='<div class="muted">无数据</div>';return;}
+  const closes=raw.map(b=>b[4]);
+  const MAS=(CMODE==='daily')?[5,10,20]:[15,60];
   const ma=(n)=>closes.map((_,i)=>i<n-1?null:closes.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n);
-  const m15=ma(15),m60=ma(60);
+  const masAll=MAS.map(ma);
+  // 日线：均线用预热数据算好，但只显示策略起点以来的 bar
+  let i0=0;
+  if(CMODE==='daily'&&d.start){const k=raw.findIndex(b=>b[0]>=d.start);if(k>0)i0=k;}
+  const bars=raw.slice(i0);const mas=masAll.map(a=>a.slice(i0));
+  if(!bars.length){$('k15-box').innerHTML='<div class="muted">暂无数据</div>';return;}
   let mn=Math.min(...bars.map(b=>b[3])),mx=Math.max(...bars.map(b=>b[2]));
+  if(mx===mn){mx*=1.01;mn*=0.99}
   const N=bars.length;const bw=(W-padL-padR)/N*0.7;
   const X=i=>padL+i*(W-padL-padR)/N+bw/2;const Y=v=>padT+(mx-v)/(mx-mn)*(H-padT-padB);
   let g='';
+  // 策略起点竖线
+  if(CMODE==='daily'&&d.start){const x=padL;g+=`<line x1="${x}" y1="${padT}" x2="${x}" y2="${H-padB}" stroke="#b08d57" stroke-width="1" stroke-dasharray="4 3"/><text x="${x+3}" y="${padT+10}" font-size="9" fill="#b08d57">策略起点</text>`;}
   bars.forEach((b,i)=>{const up=b[4]>=b[1];const c=up?'#c0272d':'#12784f';
     g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}" stroke-width="1"/>`;
     g+=`<rect x="${X(i)-bw/2}" y="${Math.min(Y(b[1]),Y(b[4]))}" width="${bw}" height="${Math.max(1,Math.abs(Y(b[1])-Y(b[4])))}" fill="${c}"/>`;});
-  const pl=(arr,col)=>{const p=arr.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);return `<polyline fill="none" stroke="${col}" stroke-width="1.2" points="${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}"/>`;};
-  g+=pl(m15,'#e08a2e')+pl(m60,'#2a6fb0');
+  const cols=['#e08a2e','#2a6fb0','#8a5cd0'];
+  mas.forEach((arr,k)=>{const p=arr.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+    if(p.length)g+=`<polyline fill="none" stroke="${cols[k]}" stroke-width="1.2" points="${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}"/>`;});
   (d.marks||[]).forEach(m=>{const i=bars.findIndex(b=>b[0]===m[0]);if(i<0)return;const y=Y(m[2]);
-    g+=`<text x="${X(i)}" y="${m[1]==='buy'?y+12:y-6}" font-size="12" fill="${m[1]==='buy'?'#c0272d':'#12784f'}" text-anchor="middle">${m[1]==='buy'?'▲':'▼'}</text>`;});
-  $('k15-box').innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div><div class="legend">MA15 橙 ｜ MA60 蓝 ｜ ▲买 ▼卖（最近 400 根）</div>`;
+    g+=`<text x="${X(i)}" y="${m[1]==='buy'?y+13:y-7}" font-size="12" fill="${m[1]==='buy'?'#c0272d':'#12784f'}" text-anchor="middle">${m[1]==='buy'?'▲':'▼'}</text>`;});
+  // x 轴刻度
+  const step=Math.max(1,Math.floor(N/6));
+  for(let i=0;i<N;i+=step){const lab=CMODE==='daily'?(bars[i][0].slice(4,6)+'-'+bars[i][0].slice(6,8)):(bars[i][0].slice(4,6)+'-'+bars[i][0].slice(6,8)+' '+bars[i][0].slice(8,10)+':'+bars[i][0].slice(10,12));
+    g+=`<text x="${X(i)}" y="${H-6}" font-size="9" fill="#8a97a8" text-anchor="middle">${lab}</text>`;}
+  $('k15-box').innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div><div class="legend">`
+    +(CMODE==='daily'?`日线（自策略起点 ${(d.start||'').slice(0,4)+'-'+(d.start||'').slice(4,6)+'-'+(d.start||'').slice(6,8)} 起）｜ MA5 橙 ｜ MA10 蓝 ｜ MA20 紫`:`15min ｜ MA15 橙 ｜ MA60 蓝 ｜ 最近 400 根`)
+    +` ｜ ▲买入 ▼卖出</div>`;
 }
 function renderIntraday(){
   const it=(F.charts||{}).intraday||{};const codes=Object.keys(it);
